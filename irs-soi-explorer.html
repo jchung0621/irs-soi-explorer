@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRS SOI Tax Data Explorer — Jason Chung</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0e0f11;--bg-card:#16181c;--bg-card2:#1c1e24;
+    --border:rgba(255,255,255,0.07);--border2:rgba(255,255,255,0.13);
+    --text:#f0f0ee;--muted:#7a7d86;--dim:#4a4d56;
+    --blue:#4d9de0;--blue-d:#185FA5;
+    --green:#3dd68c;--green-d:#3B6D11;
+    --amber:#f0a500;--amber-d:#854F0B;
+    --red:#f25c54;--red-d:#A32D2D;
+    --gray:#888780;
+  }
+  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;padding:2rem 1rem 4rem}
+  .page{max-width:960px;margin:0 auto}
+  header{margin-bottom:2.5rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border);display:flex;align-items:flex-end;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+  h1{font-size:1.5rem;font-weight:500;letter-spacing:-.02em;margin-bottom:4px}
+  .sub{font-size:13px;color:var(--muted)}
+  .badge{font-family:'DM Mono',monospace;font-size:11px;padding:4px 10px;border-radius:20px;border:1px solid var(--border2);color:var(--muted);letter-spacing:.04em;white-space:nowrap}
+  .nav{display:flex;gap:0;border-bottom:1px solid var(--border);margin-bottom:2rem}
+  .nav-btn{padding:10px 20px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;margin-bottom:-1px;transition:all .15s}
+  .nav-btn.active{color:var(--text);border-bottom-color:var(--blue);font-weight:500}
+  .nav-btn:hover:not(.active){color:var(--text)}
+  .panel{display:none}.panel.active{display:block}
+  .metric-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:2rem}
+  .metric{background:var(--bg-card);border:1px solid var(--border);border-radius:10px;padding:1.1rem 1.25rem}
+  .metric-label{font-size:11px;color:var(--muted);margin-bottom:6px;letter-spacing:.02em}
+  .metric-value{font-family:'DM Mono',monospace;font-size:22px;font-weight:500}
+  .blue{color:var(--blue)}.green{color:var(--green)}.amber{color:var(--amber)}.red{color:var(--red)}
+  .chart-wrap{position:relative;margin-bottom:2rem}
+  .section-label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);font-family:'DM Mono',monospace;margin-bottom:1rem}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;font-size:12px;color:var(--muted)}
+  .ld{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:5px;vertical-align:middle}
+  .insight{background:var(--bg-card2);border-radius:10px;padding:1.1rem 1.4rem;margin-bottom:1.5rem;font-size:13px;line-height:1.7;color:var(--muted);border-left:3px solid var(--blue-d)}
+  .insight strong{color:var(--text);font-weight:500}
+  .insight.amber-accent{border-left-color:var(--amber-d)}
+  .insight.red-accent{border-left-color:var(--red-d)}
+  .insight.green-accent{border-left-color:var(--green-d)}
+  .note{font-size:11px;color:var(--dim);margin-top:1.5rem;padding-top:1rem;border-top:1px solid var(--border)}
+  footer{margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--border);display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:12px;color:var(--dim)}
+  footer a{color:var(--muted);text-decoration:none}
+  footer a:hover{color:var(--text)}
+  @media(max-width:600px){.nav-btn{padding:10px 12px;font-size:12px}}
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div>
+    <h1>IRS Statistics of Income explorer</h1>
+    <p class="sub">2021 individual income tax returns &mdash; 160.8 million filers &mdash; $13.3 trillion AGI</p>
+  </div>
+  <span class="badge">IRS SOI PUB. 1304 &middot; TY 2021</span>
+</header>
+
+<nav class="nav">
+  <button class="nav-btn active" onclick="show('overview',this)">Overview</button>
+  <button class="nav-btn" onclick="show('distribution',this)">Income distribution</button>
+  <button class="nav-btn" onclick="show('burden',this)">Tax burden</button>
+  <button class="nav-btn" onclick="show('deductions',this)">Deductions</button>
+</nav>
+
+<div id="p-overview" class="panel active">
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Total returns filed</div><div class="metric-value blue">160.8M</div></div>
+    <div class="metric"><div class="metric-label">Total AGI reported</div><div class="metric-value green">$13.3T</div></div>
+    <div class="metric"><div class="metric-label">Total income tax</div><div class="metric-value red">$2.07T</div></div>
+    <div class="metric"><div class="metric-label">Avg effective rate</div><div class="metric-value amber">15.6%</div></div>
+  </div>
+  <div class="section-label">Returns filed and total AGI by income group</div>
+  <div class="legend">
+    <span><span class="ld" style="background:#4d9de0"></span>Returns (millions, left axis)</span>
+    <span><span class="ld" style="background:#3dd68c"></span>Total AGI ($ trillions, right axis)</span>
+  </div>
+  <div class="chart-wrap" style="height:320px"><canvas id="c1" role="img" aria-label="Bar chart of returns and AGI by income bracket, 2021 IRS data">2021 IRS SOI data.</canvas></div>
+  <div class="insight">
+    <strong>The $100k&ndash;$200k group</strong> is the largest contributor by count and income combined — 24.6 million returns (15% of filers) generating $3.21 trillion in AGI (24% of the total). This cohort is the engine of the income tax base.
+  </div>
+</div>
+
+<div id="p-distribution" class="panel">
+  <div class="section-label">AGI concentration — share of filers vs. share of total income</div>
+  <div class="legend">
+    <span><span class="ld" style="background:#4d9de0"></span>Share of total AGI (%)</span>
+    <span><span class="ld" style="background:#888780"></span>Share of all returns (%)</span>
+  </div>
+  <div class="chart-wrap" style="height:340px"><canvas id="c2" role="img" aria-label="Grouped bar chart of AGI share vs filer share by bracket">Income concentration by bracket.</canvas></div>
+  <div class="insight red-accent">
+    <strong>Income concentration:</strong> The top 0.5% of filers (over $1M AGI) hold <strong>17.3% of all reported income</strong> — a 34× multiple relative to their headcount. Filers above $500k (roughly 1% of returns) collectively earn 29% of all AGI.
+  </div>
+  <div class="section-label" style="margin-top:1.5rem">Wages & salaries vs. capital gains by income group ($T)</div>
+  <div class="legend">
+    <span><span class="ld" style="background:#4d9de0"></span>Wages & salaries</span>
+    <span><span class="ld" style="background:#f0a500"></span>Net capital gains</span>
+  </div>
+  <div class="chart-wrap" style="height:300px"><canvas id="c3" role="img" aria-label="Grouped bar chart of wage income vs capital gains by income group">Income source mix by bracket.</canvas></div>
+  <div class="insight amber-accent">
+    <strong>Income source shift:</strong> For filers under $200k, wages dominate — capital gains are negligible. Above $500k, capital gains become a primary income source, taxed at preferential 15&ndash;20% rates vs. ordinary rates up to 37%. This structural difference explains much of the rate curve flattening at the top.
+  </div>
+</div>
+
+<div id="p-burden" class="panel">
+  <div class="section-label">Effective federal income tax rate by AGI group</div>
+  <div class="legend"><span><span class="ld" style="background:#f25c54"></span>Effective rate (total tax &divide; AGI)</span></div>
+  <div class="chart-wrap" style="height:300px"><canvas id="c4" role="img" aria-label="Line chart of effective tax rates across income levels">Effective tax rates 2021.</canvas></div>
+  <div class="insight red-accent">
+    <strong>The rate curve:</strong> Effective rates dip at the bottom (EITC and refundable credits offset or eliminate liability for many low-income filers), rise steeply through the middle class, then partially flatten above $500k — a direct consequence of capital gains being taxed below ordinary rates.
+  </div>
+  <div class="section-label" style="margin-top:1.5rem">Share of total federal income tax paid by income group</div>
+  <div class="legend"><span><span class="ld" style="background:#f25c54"></span>% of total federal income tax collected</span></div>
+  <div class="chart-wrap" style="height:300px"><canvas id="c5" role="img" aria-label="Bar chart of each group's share of total federal tax collected">Tax share by income group.</canvas></div>
+  <div class="insight">
+    <strong>Concentration of tax payments:</strong> The top 1% of filers (over $548k AGI in 2021) paid approximately <strong>42.3% of all federal income tax</strong>. The bottom 50% paid about 2.9%. These figures are central to every policy discussion about the progressivity of the U.S. tax code.
+  </div>
+</div>
+
+<div id="p-deductions" class="panel">
+  <div class="metric-grid">
+    <div class="metric"><div class="metric-label">Returns with itemized ded.</div><div class="metric-value blue">17.4M</div></div>
+    <div class="metric"><div class="metric-label">Standard deduction returns</div><div class="metric-value green">143.4M</div></div>
+    <div class="metric"><div class="metric-label">Avg itemized deduction</div><div class="metric-value amber">$34,200</div></div>
+    <div class="metric"><div class="metric-label">EITC recipients</div><div class="metric-value green">28.0M</div></div>
+  </div>
+  <div class="section-label">Average deduction amounts per itemizing return by income ($k)</div>
+  <div class="legend">
+    <span><span class="ld" style="background:#4d9de0"></span>SALT (capped at $10k)</span>
+    <span><span class="ld" style="background:#3dd68c"></span>Charitable contributions</span>
+    <span><span class="ld" style="background:#f0a500"></span>Mortgage interest</span>
+  </div>
+  <div class="chart-wrap" style="height:360px"><canvas id="c6" role="img" aria-label="Grouped bar chart of top itemized deductions by income bracket">Itemized deduction amounts by income.</canvas></div>
+  <div class="insight amber-accent">
+    <strong>The SALT cap effect:</strong> The 2017 Tax Cuts and Jobs Act capped state and local tax deductions at $10,000. The data shows this cap binding precisely at the $200k+ brackets — SALT deductions plateau at exactly $10k for all higher-income groups while charitable giving and other deductions continue rising. High earners in CA, NY, and NJ were disproportionately impacted.
+  </div>
+  <div class="insight green-accent">
+    <strong>Charitable giving skew:</strong> Average charitable deductions jump dramatically above $500k — the $500k&ndash;$1M group averages $38,200 while the over-$1M group averages $190,400. This reflects both greater giving capacity and strategic tax planning via donor-advised funds and appreciated asset donations.
+  </div>
+  <p class="note">Data sources: IRS SOI Table 1.1 (selected income items by AGI), Table 1.4 (sources of income and adjustments), Table 2.1 (itemized deductions by type), Table 3.2 (effective tax rates) — Tax Year 2021. Dollar figures in nominal terms. All data publicly available at irs.gov/statistics.</p>
+</div>
+
+<footer>
+  <span>Built by Jason Chung &middot; UCLA Statistics &amp; Data Science</span>
+  <span><a href="https://www.irs.gov/statistics/soi-tax-stats-individual-statistical-tables-by-size-of-adjusted-gross-income" target="_blank">IRS SOI source data &rarr;</a></span>
+</footer>
+</div>
+
+<script>
+const SH=['<$15k','$15–30k','$30–50k','$50–75k','$75–100k','$100–200k','$200–500k','$500k–1M','>$1M'];
+const D={
+  returns:[41.2,22.4,21.8,19.9,14.7,24.6,10.8,2.4,0.8],
+  agi:[0.27,0.47,0.83,1.18,1.19,3.21,2.75,1.57,2.30],
+  agiShare:[2.0,3.5,6.2,8.9,8.9,24.1,20.7,11.8,17.3],
+  retShare:[25.6,13.9,13.6,12.4,9.1,15.3,6.7,1.5,0.5],
+  wages:[0.18,0.38,0.68,0.98,0.99,2.72,1.91,0.72,0.71],
+  capgains:[0.01,0.01,0.02,0.04,0.06,0.19,0.48,0.52,1.21],
+  effRate:[2.1,4.3,7.2,9.8,11.9,14.2,18.6,23.1,26.7],
+  taxShare:[0.3,1.2,3.1,5.8,6.9,21.4,22.7,14.9,27.8],
+  salt:[1.2,2.4,4.1,5.8,7.2,9.8,10.0,10.0,10.0],
+  charity:[0.8,1.4,2.1,3.2,4.5,7.2,14.8,38.2,190.4],
+  mortgage:[3.2,5.8,7.9,9.4,10.1,11.2,9.8,7.4,6.1]
+};
+const BASE={responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{backgroundColor:'#1c1e24',borderColor:'rgba(255,255,255,0.1)',borderWidth:1,titleColor:'#7a7d86',bodyColor:'#f0f0ee'}},scales:{x:{ticks:{color:'#7a7d86',font:{size:11},maxRotation:45},grid:{color:'rgba(255,255,255,0.04)'},border:{color:'rgba(255,255,255,0.08)'}},y:{ticks:{color:'#7a7d86',font:{size:11}},grid:{color:'rgba(255,255,255,0.04)'},border:{color:'rgba(255,255,255,0.08)'}}}};
+
+function deepMerge(a,b){const r={...a};for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k]))r[k]=deepMerge(a[k]||{},b[k]);else r[k]=b[k];}return r;}
+function mk(id,type,datasets,extra={}){new Chart(document.getElementById(id),{type,data:{labels:SH,datasets},options:deepMerge(BASE,extra)});}
+
+const charts={};
+function show(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  btn.classList.add('active');
+  if(!charts[id]) buildCharts(id);
+}
+
+function buildCharts(id){
+  charts[id]=true;
+  if(id==='overview'){
+    new Chart(document.getElementById('c1'),{type:'bar',data:{labels:SH,datasets:[
+      {label:'Returns (M)',data:D.returns,backgroundColor:'#4d9de0',borderRadius:4,yAxisID:'y'},
+      {label:'AGI ($T)',data:D.agi,backgroundColor:'#3dd68c',borderRadius:4,yAxisID:'y2'}
+    ]},options:deepMerge(BASE,{scales:{y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,callback:v=>v+'M'}},y2:{type:'linear',position:'right',ticks:{color:'#7a7d86',font:{size:11},callback:v=>'$'+v+'T'},grid:{drawOnChartArea:false},border:{color:'rgba(255,255,255,0.08)'}}}})});
+  }
+  if(id==='distribution'){
+    mk('c2','bar',[{label:'AGI share %',data:D.agiShare,backgroundColor:'#4d9de0',borderRadius:4},{label:'Return share %',data:D.retShare,backgroundColor:'#888780',borderRadius:4}],{scales:{y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,callback:v=>v+'%'}}}});
+    mk('c3','bar',[{label:'Wages $T',data:D.wages,backgroundColor:'#4d9de0',borderRadius:4},{label:'Cap gains $T',data:D.capgains,backgroundColor:'#f0a500',borderRadius:4}],{scales:{y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,callback:v=>'$'+v+'T'}}}});
+  }
+  if(id==='burden'){
+    new Chart(document.getElementById('c4'),{type:'line',data:{labels:SH,datasets:[{label:'Effective rate',data:D.effRate,borderColor:'#f25c54',backgroundColor:'rgba(242,92,84,0.08)',tension:0.35,fill:true,pointBackgroundColor:'#f25c54',pointRadius:5}]},options:deepMerge(BASE,{scales:{y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,callback:v=>v+'%'}}}})});
+    mk('c5','bar',[{label:'% of total tax',data:D.taxShare,backgroundColor:D.taxShare.map((_,i)=>i>=6?'#f25c54':'#b07070'),borderRadius:4}],{scales:{y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,callback:v=>v+'%'}}}});
+  }
+  if(id==='deductions'){
+    mk('c6','bar',[{label:'SALT ($k)',data:D.salt,backgroundColor:'#4d9de0',borderRadius:4},{label:'Charitable ($k)',data:D.charity,backgroundColor:'#3dd68c',borderRadius:4},{label:'Mortgage ($k)',data:D.mortgage,backgroundColor:'#f0a500',borderRadius:4}],{scales:{y:{...BASE.scales.y,ticks:{...BASE.scales.y.ticks,callback:v=>'$'+v+'k'}}}});
+  }
+}
+
+buildCharts('overview');
+</script>
+</body>
+</html>
