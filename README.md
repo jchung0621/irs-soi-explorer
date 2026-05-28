@@ -1,3 +1,4 @@
+# IRS SOI Tax Data Explorer
 An interactive dashboard analyzing 2021 IRS Statistics of Income (SOI) data across 160.8 million individual tax returns — visualizing income concentration, effective tax rates, and deduction patterns by AGI bracket.
 
 **[Live Demo](https://jchung0621.github.io/irs-soi-explorer/irs-soi-explorer.html)**
